@@ -26,6 +26,7 @@ Feature resource
 
 - `description` (String) Detailed description of the feature
 - `impression_data` (Boolean) true if the impression data collection is enabled for the feature, otherwise false
+- `tags` (Set of String) Feature tags as type:value strings, e.g. simple:web-frontend. Omit to leave tags unmanaged. An empty set removes only previously managed tags.
 
 ### Read-Only
 

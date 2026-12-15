@@ -31,6 +31,7 @@ type FeatureResource struct {
 
 type FeatureResourceModel struct {
 	FeatureModel
+	Tags []types.String `tfsdk:"tags"`
 }
 
 func resolveID(featureResourceModel FeatureResourceModel) string {
@@ -104,6 +105,10 @@ func (r *FeatureResource) Create(ctx context.Context, req resource.CreateRequest
 		return
 	}
 
+	if err := r.updateTags(ctx, data.Name.ValueString(), nil, data.Tags); err != nil {
+		data.Tags = nil
+		resp.Diagnostics.AddError("failed to set feature tags", err.Error())
+	}
 	tflog.Trace(ctx, "created a resource")
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -749,6 +754,18 @@ func (r *FeatureResource) Read(ctx context.Context, req resource.ReadRequest, re
 	}
 	ensureFeatureModelNullAndEmptyConsistency(&featureModel, data.FeatureModel)
 	data.FeatureModel = featureModel
+	if len(data.Tags) > 0 {
+		remote := fetchedFeature.Feature.Tags
+		if remote == nil {
+			tags, err := r.listTags(ctx, featureName)
+			if err != nil {
+				resp.Diagnostics.AddError("failed to read feature tags", err.Error())
+				return
+			}
+			remote = &tags
+		}
+		data.Tags = managedTags(data.Tags, *remote)
+	}
 
 	tflog.Trace(ctx, "read resource")
 
@@ -795,6 +812,11 @@ func (r *FeatureResource) Update(ctx context.Context, req resource.UpdateRequest
 	err := r.updateEnvironments(ctx, data.Project.ValueString(), data.Name.ValueString(), data.Environments, existingData.Environments)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to update environment", err.Error())
+		return
+	}
+	if err := r.updateTags(ctx, data.Name.ValueString(), existingData.Tags, data.Tags); err != nil {
+		resp.Diagnostics.AddError("failed to update feature tags", err.Error())
+		return
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
