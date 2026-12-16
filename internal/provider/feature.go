@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/LINEMANWongnai/terraform-provider-unleash/internal/unleash"
@@ -91,6 +92,12 @@ func createFeatureResourceSchemaAttr() map[string]schema.Attribute {
 		"description": schema.StringAttribute{
 			Description: "Detailed description of the feature",
 			Optional:    true,
+		},
+		"tags": schema.SetAttribute{
+			Description: "Feature tags as type:value strings, e.g. simple:web-frontend. Omit to leave tags unmanaged. An empty set removes only previously managed tags.",
+			Optional:    true,
+			ElementType: types.StringType,
+			Validators:  []validator.Set{featureTagValidator{}},
 		},
 		"impression_data": schema.BoolAttribute{
 			Description: "true if the impression data collection is enabled for the feature, otherwise false",
